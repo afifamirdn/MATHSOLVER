@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MATHSOLVER | Operasi Matriks</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+  <style>
+    body {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: 'Poppins', sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #1e293b;
+      padding: 15px;
+      font-size: 18px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    }
+
+    nav a {
+      color: #38bdf8;
+      text-decoration: none;
+      margin: 0 12px;
+      font-weight: bold;
+    }
+
+    h1 {
+      color: #38bdf8;
+      margin-top: 20px;
+    }
+
+    .section {
+      width: 90%;
+      max-width: 800px;
+      background: #162032;
+      margin: 20px auto;
+      border-radius: 15px;
+      padding: 20px;
+    }
+
+    .matrixBlock {
+      background: #1e293b;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 12px;
+      color: #e2e8f0;
+    }
+
+    table {
+      margin: 10px auto;
+      border-collapse: collapse;
+    }
+
+    td input {
+      width: 60px;
+      text-align: center;
+      background: #0f172a;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px;
+    }
+
+    button {
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      padding: 8px 14px;
+      margin: 5px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #0ea5e9;
+    }
+
+    select, input[type="number"] {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      padding: 6px;
+      border-radius: 6px;
+      margin: 5px;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      text-align: left;
+    }
+
+    footer {
+      margin-top: 20px;
+      padding: 15px;
+      color: #64748b;
+      background: #1e293b;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <nav>
+      <a href="index.html">🏠 Home</a>
+      <a href="fungsi.html">🔹 Fungsi</a>
+      <a href="matriks.html">🔸 Matriks</a>
+    </nav>
+  </header>
+
+  <h1>🔸 Operasi Matriks</h1>
+
+  <div class="section">
+    <p>Buat beberapa matriks sesuai kebutuhan kamu!</p>
+
+    <label>Jumlah Matriks:</label>
+    <input type="number" id="jumlahMatrix" min="1" max="5" value="2" />
+    <button onclick="buatMatriks()">Buat Matriks</button>
+
+    <div id="matrixContainer"></div>
+
+    <h3>Pilih Operasi:</h3>
+    <select id="matrixOperasi">
+      <option value="tambah">Penjumlahan (A + B)</option>
+      <option value="kurang">Pengurangan (A - B)</option>
+      <option value="kaliSkalar">Perkalian Skalar</option>
+      <option value="kaliMatriks">Perkalian Matriks</option>
+      <option value="transpose">Transpose</option>
+      <option value="det">Determinan</option>
+      <option value="identitas">Matriks Identitas</option>
+    </select>
+    <button onclick="operasiMatriks()">Hitung</button>
+
+    <div id="result"></div>
+  </div>
+
+  <footer>© 2025 MATHSOLVER</footer>
+
+  <script>
+    /* === MATRIX FUNCTIONS === */
+    function parseMatrix(text){
+      if(!text.trim()) return [];
+      return text.trim().split(/\n/).map(r=>r.trim().split(/\s+/).map(Number));
+    }
+
+    function isValidMatrix(M){
+      if(!Array.isArray(M)||M.length===0) return false;
+      const c=M[0].length;
+      return M.every(r=>Array.isArray(r)&&r.length===c&&r.every(v=>!isNaN(v)));
+    }
+
+    function formatMatrix(M){
+      if(typeof M==="string") return M;
+      return M.map(r=>"[ "+r.join("   ")+" ]").join("\n");
+    }
+
+    function determinant(M){
+      if(!isValidMatrix(M)) return "Input tidak valid";
+      const n=M.length;
+      if(n!==M[0].length) return "Matriks harus persegi";
+      if(n===1) return M[0][0];
+      if(n===2) return M[0][0]*M[1][1] - M[0][1]*M[1][0];
+      let det=0;
+      for(let j=0;j<n;j++){
+        const minor=M.slice(1).map(r=>r.filter((_,c)=>c!==j));
+        det+=((j%2===0)?1:-1)*M[0][j]*determinant(minor);
+      }
+      return det;
+    }
+
+    function addSub(A,B,op){
+      if(!isValidMatrix(A)||!isValidMatrix(B)) return "Input tidak valid";
+      if(A.length!==B.length||A[0].length!==B[0].length) return "Ordo harus sama";
+      return A.map((row,i)=>
+        row.map((v,j)=>
+          op==='add'?v+B[i][j]:v-B[i][j]
+        )
+      );
+    }
+
+    function multiply(A,B){
+      if(!isValidMatrix(A)||!isValidMatrix(B)) return "Input tidak valid";
+      if(A[0].length!==B.length) return "Kolom A != Baris B";
+      let R=Array.from({length:A.length},()=>Array(B[0].length).fill(0));
+      for(let i=0;i<A.length;i++){
+        for(let j=0;j<B[0].length;j++){
+          for(let k=0;k<A[0].length;k++){
+            R[i][j]+=A[i][k]*B[k][j];
+          }
+        }
+      }
+      return R;
+    }
+
+    function transpose(M){
+      if(!isValidMatrix(M)) return "Input tidak valid";
+      return M[0].map((_,c)=>M.map(r=>r[c]));
+    }
+
+    /* === UI === */
+    function buatMatriks() {
+      const container = document.getElementById("matrixContainer");
+      container.innerHTML = "";
+      const jumlah = parseInt(document.getElementById("jumlahMatrix").value);
+
+      for (let n = 0; n < jumlah; n++) {
+        const wrapper = document.createElement("div");
+        wrapper.classList.add("matrixBlock");
+
+        const nama = String.fromCharCode(65 + n); // A, B, C, ...
+        wrapper.innerHTML = `
+          <h3>Matriks ${nama}</h3>
+          <label>Baris:</label> <input type="number" id="rows${nama}" value="2" min="1">
+          <label>Kolom:</label> <input type="number" id="cols${nama}" value="2" min="1">
+          <button onclick="generateMatrix('${nama}')">Buat Matriks ${nama}</button>
+          <div id="mat${nama}"></div>
+        `;
+        container.appendChild(wrapper);
+      }
+    }
+
+    function generateMatrix(name) {
+      const rows = parseInt(document.getElementById(`rows${name}`).value);
+      const cols = parseInt(document.getElementById(`cols${name}`).value);
+      const div = document.getElementById(`mat${name}`);
+      div.innerHTML = "";
+
+      let html = `<table>`;
+      for (let i = 0; i < rows; i++) {
+        html += "<tr>";
+        for (let j = 0; j < cols; j++) {
+          html += `<td><input id="${name}${i}${j}" type="number" step="any"></td>`;
+        }
+        html += "</tr>";
+      }
+      html += "</table>";
+      div.innerHTML = html;
+    }
+
+    function getMatrix(name) {
+      const rows = parseInt(document.getElementById(`rows${name}`).value);
+      const cols = parseInt(document.getElementById(`cols${name}`).value);
+      let M = [];
+
+      for (let i = 0; i < rows; i++) {
+        let row = [];
+        for (let j = 0; j < cols; j++) {
+          const val = parseFloat(document.getElementById(`${name}${i}${j}`).value || 0);
+          row.push(val);
+        }
+        M.push(row);
+      }
+      return M;
+    }
+
+    function operasiMatriks() {
+      const operasi = document.getElementById("matrixOperasi").value;
+      const hasilDiv = document.getElementById("result");
+      let hasil = "";
+
+      try {
+        const A = getMatrix("A");
+        const B = getMatrix("B");
+
+        if (operasi === "tambah") hasil = addSub(A,B,"add");
+        else if (operasi === "kurang") hasil = addSub(A,B,"sub");
+        else if (operasi === "kaliSkalar") {
+          const s = parseFloat(prompt("Masukkan skalar:"));
+          hasil = A.map(row => row.map(v => v*s));
+        }
+        else if (operasi === "kaliMatriks") hasil = multiply(A,B);
+        else if (operasi === "transpose") hasil = transpose(A);
+        else if (operasi === "det") hasil = `Determinan = ${determinant(A)}`;
+        else if (operasi === "identitas") {
+          const n = parseInt(prompt("Ukuran matriks identitas (n x n):"));
+          hasil = math.identity(n)._data;
+        }
+
+        hasilDiv.innerHTML = `<h4>Hasil:</h4><pre>${formatMatrix(hasil)}</pre>`;
+      } catch (err) {
+        hasilDiv.innerHTML = `<span style="color:red">⚠️ Terjadi kesalahan: ${err.message}</span>`;
+      }
+    }
+  </script>
+</body>
+</html>
